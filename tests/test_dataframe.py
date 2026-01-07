@@ -1,3 +1,4 @@
+from psse34parser.dataframes import generate_dataframe_model, convert_to_dataframe
 import psse34parser
 import pytest
 import os
@@ -7,7 +8,7 @@ transformer_data = psse34parser.read_case_raw("tests/data/transformer.raw")
 seq_data = psse34parser.read_case_seq("tests/data/example.seq")
 
 def test_convert_to_dataframe_bus():
-    df = psse34parser.convert_to_dataframe(minimal_data["BUS"])
+    df = convert_to_dataframe(minimal_data["BUS"])
     assert df["I"].to_list() == [1, 2]
 
     df.set_index("I", inplace=True)
@@ -15,17 +16,17 @@ def test_convert_to_dataframe_bus():
     assert df.loc[2]["VM"] == 1.00
 
 def test_convert_to_dataframe_multi_components():
-    df = psse34parser.convert_to_dataframe(transformer_data["TRANSFORMER"])
+    df = convert_to_dataframe(transformer_data["TRANSFORMER"])
     assert len(df.columns) == 114
     assert len(df) == 2
 
 def test_convert_to_dataframe_seq_data():
-    df = psse34parser.convert_to_dataframe(seq_data["GENERATOR"])
+    df = convert_to_dataframe(seq_data["GENERATOR"])
     assert len(df.columns) == 14
     assert len(df) == 6
     
 def test_generate_data_model():
-    data_model = psse34parser.generate_dataframe_model(transformer_data)
+    data_model = generate_dataframe_model(transformer_data)
     assert isinstance(data_model, dict)
 
 # def test_to_excel():

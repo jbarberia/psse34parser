@@ -1,9 +1,13 @@
+"""
+Dentro de un SLD permite generar un reporte tabulado de los datos
+"""
 import psse34
 import psspy
-import psse34parser
 import sliderPy
 import os
 import re
+
+from psse34parser.parser import read_case_raw, read_case_seq
 
 def format_value(val, default=None):
     """Dado un valor formatearlo para que quede bien en el codigo
@@ -25,7 +29,7 @@ def format_value(val, default=None):
         return default
 
 
-def crea_codigo(raw, seq):
+def crea_reporte(raw, seq):
     """Para cada seccion de elementos en el RAW y SEQ crea las lineas de codigo necesarias para replicarlo
     hasta el momento solo es posible generar:
         - Buses
@@ -50,130 +54,130 @@ def crea_codigo(raw, seq):
     # BUSES
     codigo.append("\n# Barras")
     codigo.append("# ------")
-    for bus_dict in raw["BUS"]:
-        ibus = bus_dict["I"]
-        name = format_value(bus_dict["NAME"])
-        inode = 0
+    # for bus_dict in raw["BUS"]:
+    #     ibus = bus_dict["I"]
+    #     name = format_value(bus_dict["NAME"])
+    #     inode = 0
 
-        intgar = [
-            bus_dict["IDE"],
-            bus_dict["AREA"],
-            bus_dict["ZONE"],
-            bus_dict["OWNER"],
-        ]
+    #     intgar = [
+    #         bus_dict["IDE"],
+    #         bus_dict["AREA"],
+    #         bus_dict["ZONE"],
+    #         bus_dict["OWNER"],
+    #     ]
 
-        realar = [
-            bus_dict["BASKV"],
-            bus_dict["VM"],
-            bus_dict["VA"],
-            bus_dict["NVHI"],
-            bus_dict["NVLO"],
-            bus_dict["EVHI"],
-            bus_dict["EVLO"],
-        ]
+    #     realar = [
+    #         bus_dict["BASKV"],
+    #         bus_dict["VM"],
+    #         bus_dict["VA"],
+    #         bus_dict["NVHI"],
+    #         bus_dict["NVLO"],
+    #         bus_dict["EVHI"],
+    #         bus_dict["EVLO"],
+    #     ]
 
-        # codigo.append("# Barra {} {}".format(ibus, name))
-        codigo.append(
-            "psspy.bus_data_4({}, {}, {}, {}, {})".format(ibus, inode, intgar, realar, name)
-        )
+    #     # codigo.append("# Barra {} {}".format(ibus, name))
+    #     codigo.append(
+    #         "psspy.bus_data_4({}, {}, {}, {}, {})".format(ibus, inode, intgar, realar, name)
+    #     )
     
 
-    # LOADS
-    loads_raw = {(load["I"], load["ID"]): load for load in raw["LOAD"]}
-    loads_seq = {(load["I"], load["ID"]): load for load in seq["LOAD"]}
+    # # LOADS
+    # loads_raw = {(load["I"], load["ID"]): load for load in raw["LOAD"]}
+    # loads_seq = {(load["I"], load["ID"]): load for load in seq["LOAD"]}
 
-    loads = loads_raw
-    for key, dict_value in loads.items():
-        dict_value.update(loads_seq.get(key, {}))
+    # loads = loads_raw
+    # for key, dict_value in loads.items():
+    #     dict_value.update(loads_seq.get(key, {}))
     
-    if loads:
-        codigo.append("\n# Demandas")
-        codigo.append("# --------")
-    for key, load_dict in loads.items():
-        ibus = load_dict["I"]
-        id = format_value(load_dict["ID"])
+    # if loads:
+    #     codigo.append("\n# Demandas")
+    #     codigo.append("# --------")
+    # for key, load_dict in loads.items():
+    #     ibus = load_dict["I"]
+    #     id = format_value(load_dict["ID"])
 
-        intgar = [
-            load_dict["STAT"],
-            load_dict["AREA"],
-            load_dict["ZONE"],
-            load_dict["OWNER"],
-            load_dict["SCALE"],
-            load_dict["INTRPT"],
-            load_dict["DGENF"],
-        ]
+    #     intgar = [
+    #         load_dict["STAT"],
+    #         load_dict["AREA"],
+    #         load_dict["ZONE"],
+    #         load_dict["OWNER"],
+    #         load_dict["SCALE"],
+    #         load_dict["INTRPT"],
+    #         load_dict["DGENF"],
+    #     ]
 
-        realar = [
-            load_dict["PL"],
-            load_dict["QL"],
-            load_dict["IP"],
-            load_dict["IQ"],
-            load_dict["YP"],
-            load_dict["YQ"],
-            load_dict["DGENP"],
-            load_dict["DGENQ"],
-        ]
+    #     realar = [
+    #         load_dict["PL"],
+    #         load_dict["QL"],
+    #         load_dict["IP"],
+    #         load_dict["IQ"],
+    #         load_dict["YP"],
+    #         load_dict["YQ"],
+    #         load_dict["DGENP"],
+    #         load_dict["DGENQ"],
+    #     ]
 
-        # codigo.append("# Demanda {} {}".format(ibus, id))
-        codigo.append(
-            "psspy.load_data_5({}, {}, {}, {})".format(
-                ibus, id, intgar, realar
-            )
-        )
+    #     # codigo.append("# Demanda {} {}".format(ibus, id))
+    #     codigo.append(
+    #         "psspy.load_data_5({}, {}, {}, {})".format(
+    #             ibus, id, intgar, realar
+    #         )
+    #     )
 
-        intgar = [
-            load_dict.get("GRDFLG", 0)
-        ]
+    #     intgar = [
+    #         int(load_dict.get("GRDFLG", 0))
+    #     ]
 
-        realar = [
-            load_dict.get("PNEG", 0.0),
-            load_dict.get("QNEG", 0.0),
-            load_dict.get("PZERO", 0.0),
-            load_dict.get("QZERO", 0.0),
-        ]
+    #     realar = [
+    #         load_dict.get("PNEG", 0.0),
+    #         load_dict.get("QNEG", 0.0),
+    #         load_dict.get("PZERO", 0.0),
+    #         load_dict.get("QZERO", 0.0),
+    #     ]
 
-        codigo.append(
-            "psspy.seq_load_data({}, {}, {}, {})".format(
-                ibus, id, intgar, realar
-            )
-        )
+    #     codigo.append(
+    #         "psspy.seq_load_data({}, {}, {}, {})".format(
+    #             ibus, id, intgar, realar
+    #         )
+    #     )
 
-    # FIXED SHUNT
-    fshunt_raw = {(fsh["I"], fsh["ID"]): fsh for fsh in raw["FIXED SHUNT"]}
-    fshunt_seq = {(fsh["I"], fsh["ID"]): fsh for fsh in seq["ZERO SEQ. FIXED SHUNT"]}
+    # # FIXED SHUNT
+    # fshunt_raw = {(fsh["I"], fsh["ID"]): fsh for fsh in raw["FIXED SHUNT"]}
+    # fshunt_seq = {(fsh["I"], fsh["ID"]): fsh for fsh in seq["ZERO SEQ. FIXED SHUNT"]}
 
-    fshunt = fshunt_raw
-    for key, dict_value in fshunt.items():
-        dict_value.update(fshunt_seq.get(key, {}))
+    # fshunt = fshunt_raw
+    # for key, dict_value in fshunt.items():
+    #     dict_value.update(fshunt_seq.get(key, {}))
 
-    if fshunt:
-        codigo.append("\n# Fixed Shunts")
-        codigo.append("# ------------")
-    for key, fshunt_dict in fshunt.items():
-        ibus = fshunt_dict["I"]
-        id = format_value(fshunt_dict["ID"])
+    # if fshunt:
+    #     codigo.append("\n# Fixed Shunts")
+    #     codigo.append("# ------------")
+    # for key, fshunt_dict in fshunt.items():
+    #     ibus = fshunt_dict["I"]
+    #     id = format_value(fshunt_dict["ID"])
 
-        intgar = [
-            fshunt_dict["STATUS"],
-        ]
+    #     intgar = [
+    #         fshunt_dict["STATUS"],
+    #     ]
         
-        realar = [
-            fshunt_dict["GL"],
-            fshunt_dict["BL"],
-        ]
+    #     realar = [
+    #         fshunt_dict["GL"],
+    #         fshunt_dict["BL"],
+    #     ]
 
-        codigo.append(
-            "psspy.shunt_data({}, {}, {}, {})".format(ibus, id, intgar, realar)
-        )
+    #     codigo.append(
+    #         "psspy.shunt_data({}, {}, {}, {})".format(ibus, id, intgar, realar)
+    #     )
 
-        realar = [
-            fshunt_dict.get("GSZERO", 0.0),
-            fshunt_dict.get("BSZERO", 0.0),
-        ]
+    #     realar = [
+    #         fshunt_dict.get("GSZERO", 0.0),
+    #         fshunt_dict.get("BSZERO", 0.0),
+    #     ]
 
-        codigo.append(
-            "psspy.seq_fixed_shunt_data({}, {}, {})".format(ibus, id, realar)
-        )
+    #     codigo.append(
+    #         "psspy.seq_fixed_shunt_data({}, {}, {})".format(ibus, id, realar)
+    #     )
 
 
     # GENERADORES
@@ -188,20 +192,16 @@ def crea_codigo(raw, seq):
     if generators:
         codigo.append("\n# Generadores")
         codigo.append("# -----------")
+
     for key, gen_dict in generators.items():
         ibus = gen_dict["I"]
         id = format_value(gen_dict["ID"])
                 
-        intgar = [
-            gen_dict["IREG"]
-        ]
-        
-        realar = [
-            gen_dict["VS"],
-            gen_dict["RMPCT"],
-        ]
-
-        codigo.append("psspy.plant_data({}, {}, {})".format(ibus, intgar, realar))
+        keys = ["IREG", "VS"]
+        codigo.append("\t".join(keys))
+        codigo.append("{}\t{}".format(gen_dict["IREG"], gen_dict["VS"]))
+    
+        # TODO acomodar esta parte
 
         intgar = [
             gen_dict["STAT"],
@@ -717,3 +717,64 @@ def crea_codigo(raw, seq):
         )
 
     return "\n".join(codigo)
+
+
+# Parte principal
+if __name__ == "__main__":
+    mydoc = sliderPy.GetActiveDocument()
+    diagram = mydoc.GetDiagram()
+    components = diagram.GetComponents()
+
+    barras = []
+    for component in components:
+        if component.IsSelected() == True:
+            try:
+                map_string = re.findall(r'\S+', component.GetMapString())
+                
+                if map_string[0] in ["BU", "ME", "SWS","LO", "FXS"]:
+                    barras.append(int(map_string[1]))
+                
+                elif map_string[0] == "T3":
+                    barras.append(int(map_string[1]))
+                    barras.append(int(map_string[2]))
+                    barras.append(int(map_string[3]))
+
+                elif map_string[0] in ["TR", "SYS", "LII"]:
+                    barras.append(int(map_string[1]))
+                    barras.append(int(map_string[2]))
+            except:
+                pass
+
+    barras = (list(set(barras)))
+    ierr = psspy.bsys(0,0,[0.0, 525.],0,[],len(barras), barras,0,[],0,[])
+    if ierr != 0:
+        print("Seleccion invalida")
+                
+    else:
+        # Me muevo al directorio del usuario
+        usrpath = os.path.expanduser("~")
+        os.chdir(usrpath)
+        
+        # Armar RAW
+        tmp_raw = "temp.raw"
+        psspy.rawd_2(0,0,[1,1,1,0,0,0,0],0, tmp_raw)
+        raw = read_case_raw(tmp_raw)
+
+        # Armar SEQ
+        tmp_seq = "temp.seq"
+        psspy.rwsq_2(0,0,[1,1,1,1,1],0,tmp_seq)
+        seq = read_case_seq(tmp_seq)
+
+        # Genero codigo
+        codigo = crea_reporte(raw, seq)
+        psspy.beginreport()
+        psspy.report(codigo)
+
+        # Elimino los archivos temporales
+        os.remove(tmp_raw)
+        os.remove(tmp_seq)
+
+        # Vuelvo al directorio del SAV
+        savfilnam, _ = psspy.sfiles()
+        savdir = os.path.dirname(savfilnam)
+        os.chdir(savdir)    
