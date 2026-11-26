@@ -40,6 +40,7 @@ def crea_codigo(raw, seq):
         - Switching Devices
         - Transformer (2W y 3W)
         - Switched Shunts
+        - FACTS Devices
     Hay que aclarar que no genera AREAS, ZONAS ni OWNERS.
 
     Args:
@@ -422,6 +423,34 @@ def crea_codigo(raw, seq):
             "psspy.system_swd_data({}, {}, {}, {}, {}, {}, {})".format(ibus, jbus, ckt, intgar, rbrxar, realar, namear)
         )
 
+    # FACTS DEVICES
+    facts_devices = raw["FACTS DEVICE"]
+    if facts_devices:
+        codigo.append("\n# FACTS Devices")
+        codigo.append("# -------------")
+    for facts_dict in facts_devices:
+        facts_name = facts_dict["NAME"].strip().strip("\"'")
+        mname = facts_dict["'MNAME'"].strip().strip("\"'")
+
+        intgar = [
+            int(facts_dict[field])
+            for field in ("I", "J", "MODE", "OWNER", "VSREF", "FCREG", "NREG")
+        ]
+        realar = [
+            float(facts_dict[field])
+            for field in (
+                "PDES", "QDES", "VSET", "SHMX", "TRMX", "VTMN", "VTMX",
+                "VSMX", "IMX", "LINX", "RMPCT", "SET1", "SET2",
+            )
+        ]
+        namear = mname
+
+        codigo.append(
+            "psspy.facts_data_3({}, {}, {}, {})".format(
+                repr(facts_name), intgar, realar, repr(namear)
+            )
+        )
+
 
     # 2W TRANSFORMER
     trn_raw = {(trn[0]["I"], trn[0]["J"], trn[0]["K"], trn[0]["CKT"]): trn for trn in raw["TRANSFORMER"]}     
@@ -754,6 +783,16 @@ if __name__ == "__main__":
                 elif map_string[0] in ["TR", "SYS", "LII"]:
                     barras.append(int(map_string[1]))
                     barras.append(int(map_string[2]))
+
+                elif map_string[0] in ["FD"]:
+                    ierr, ibus = psspy.fcdint_2(map_string[1], "SEND")
+                    if ierr == 0 and ibus > 0: 
+                        barras.append(ibus)
+                    
+                    ierr, jbus = psspy.fcdint_2(map_string[1], "TERM")
+                    if ierr == 0 and jbus > 0: 
+                        barras.append(jbus)
+                    
             except:
                 pass
 
