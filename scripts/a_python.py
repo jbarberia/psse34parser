@@ -53,7 +53,7 @@ def crea_codigo(raw, seq):
     codigo = []
 
     # BUSES
-    codigo.append("\n# Barras")
+    codigo.append("# Barras")
     codigo.append("# ------")
     for bus_dict in raw["BUS"]:
         ibus = bus_dict["I"]
